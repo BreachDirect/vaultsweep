@@ -1,0 +1,48 @@
+name: "VaultSweep Secrets Scanner"
+description: "Stellar-aware secrets scanner for repositories and pull requests"
+branding:
+  icon: "shield"
+  color: "blue"
+
+inputs:
+  target:
+    description: "Directory or file path to scan"
+    required: false
+    default: "."
+  fail-on:
+    description: "Minimum severity threshold that fails the workflow (critical, high, medium, low)"
+    required: false
+    default: "high"
+  format:
+    description: "Output format (text or json)"
+    required: false
+    default: "text"
+  baseline:
+    description: "Optional path to a .vaultsweep-baseline file"
+    required: false
+    default: ""
+  python-version:
+    description: "Python version to use"
+    required: false
+    default: "3.11"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Install VaultSweep
+      shell: bash
+      run: python3 -m pip install --no-cache-dir "${{ github.action_path }}"
+
+    - name: Run VaultSweep scan
+      shell: bash
+      run: |
+        ARGS=(scan "${{ inputs.target }}" --format "${{ inputs.format }}" --fail-on "${{ inputs.fail-on }}")
+        if [ -n "${{ inputs.baseline }}" ]; then
+          ARGS+=(--baseline "${{ inputs.baseline }}")
+        fi
+        vaultsweep "${ARGS[@]}"
