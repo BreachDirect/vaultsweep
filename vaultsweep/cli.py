@@ -30,15 +30,21 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Exit 1 if findings at or above this severity (for CI)",
     )
+    scan.add_argument(
+        "--only",
+        default=None,
+        help="Comma-separated list of rule IDs to run (e.g. STELLAR-001,MNEMONIC-001)",
+    )
 
     sub.add_parser("rules", help="List all detection rules")
     return p
 
 
 def cmd_scan(args: argparse.Namespace) -> int:
+    only_rules = [r.strip() for r in args.only.split(",") if r.strip()] if args.only else None
     try:
-        report = scan_path(args.target)
-    except FileNotFoundError as exc:
+        report = scan_path(args.target, only_rules=only_rules)
+    except (FileNotFoundError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
