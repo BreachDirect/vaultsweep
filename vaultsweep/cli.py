@@ -2,6 +2,7 @@ import argparse
 import sys
 
 from vaultsweep import __version__
+from vaultsweep.git_scan import scan_git_diff, scan_git_staged
 from vaultsweep.models import Severity
 from vaultsweep.reporter import exit_code_for_report, format_json, format_text
 from vaultsweep.rules import list_rules
@@ -20,7 +21,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub = p.add_subparsers(dest="command", required=True)
 
     scan = sub.add_parser("scan", help="Scan a file or directory for secrets")
-    scan.add_argument("target", help="Path to scan")
+    scan.add_argument("target", nargs="?", default=".", help="Path to scan (default: .)")
     scan.add_argument(
         "--format", choices=["text", "json"], default="text", help="Output format"
     )
@@ -30,6 +31,17 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Exit 1 if findings at or above this severity (for CI)",
     )
+    scan.add_argument(
+        "--staged",
+        action="store_true",
+        help="Scan only added/modified lines in the Git staging area",
+    )
+    scan.add_argument(
+        "--diff",
+        dest="diff_ref",
+        default=None,
+        help="Scan only added/modified lines compared against a Git branch or ref",
+    )
 
     sub.add_parser("rules", help="List all detection rules")
     return p
@@ -37,8 +49,13 @@ def build_parser() -> argparse.ArgumentParser:
 
 def cmd_scan(args: argparse.Namespace) -> int:
     try:
-        report = scan_path(args.target)
-    except FileNotFoundError as exc:
+        if args.staged:
+            report = scan_git_staged(args.target)
+        elif args.diff_ref:
+            report = scan_git_diff(args.target, args.diff_ref)
+        else:
+            report = scan_path(args.target)
+    except (FileNotFoundError, RuntimeError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 

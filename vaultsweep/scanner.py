@@ -22,7 +22,7 @@ SKIP_DIRS = frozenset({
 SCAN_EXTENSIONS = frozenset({
     ".rs", ".toml", ".yaml", ".yml", ".json", ".env", ".env.example",
     ".py", ".js", ".ts", ".tsx", ".jsx", ".sh", ".md", ".txt", ".cfg",
-    ".ini", ".properties", ".sql",
+    ".ini", ".properties", ".sql", ".go", ".sol", ".java",
 })
 
 BINARY_EXTENSIONS = frozenset({
